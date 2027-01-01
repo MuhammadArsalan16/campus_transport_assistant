@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow create: if isSignedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && request.resource.data.email is string
+        && request.resource.data.role == 'student'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+        && request.resource.data.role in ['student', 'admin'];
+    }
+
+    match /routes/{routeId}/{rest=**} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    function validResolution() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolved'])
+        && request.resource.data.resolved is bool;
+    }
+    match /issue_reports/{reportId} {
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['userId','routeNumber','description','createdAt','resolved'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.resolved == false
+        && request.resource.data.routeNumber is string
+        && request.resource.data.routeNumber.size() > 0
+        && request.resource.data.routeNumber.size() <= 32
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.description.size() <= 1000;
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAdmin() && validResolution();
+      allow delete: if isAdmin();
+    }
+
+    // Existing reports remain accessible after the switch to issue_reports.
+    match /users/{uid}/reports/{id} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow update: if isAdmin() && validResolution();
+      allow delete: if isAdmin();
+    }
+    match /{path=**}/reports/{id} {
+      allow read: if isAdmin();
+    }
+  }
+}

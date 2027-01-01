@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "675521197730",
+    "project_id": "campus-transport-assistant",
+    "storage_bucket": "campus-transport-assistant.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:675521197730:android:830b3df820a34c6dac89fb",
+        "android_client_info": {
+          "package_name": "com.example.campus_transport_assistant"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCSwCyhyWjmr4FwHXmZO4o0MRS8OqtsApk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
